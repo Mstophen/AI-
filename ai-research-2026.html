@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI模型及辅助开发工具调研</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #0f1520;
+  --bg-card: rgba(15, 22, 36, 0.85);
+  --bg-card-hover: rgba(20, 30, 50, 0.95);
+  --accent-cyan: #00e5ff;
+  --accent-teal: #00bfa5;
+  --accent-blue: #2979ff;
+  --accent-indigo: #651fff;
+  --accent-orange: #ff6d00;
+  --text-primary: #e8eaf6;
+  --text-secondary: #90a4ae;
+  --text-muted: #546e7a;
+  --border: rgba(0, 229, 255, 0.12);
+  --border-active: rgba(0, 229, 255, 0.35);
+  --glow-cyan: 0 0 20px rgba(0, 229, 255, 0.15);
+  --glow-cyan-strong: 0 0 40px rgba(0, 229, 255, 0.25);
+  --grid-line: rgba(0, 229, 255, 0.04);
+  --font-display: 'Orbitron', sans-serif;
+  --font-body: 'Noto Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.7;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== GRID BACKGROUND ===== */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 30%, transparent 70%);
+}
+
+/* ===== SCAN LINE ===== */
+.scan-line {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  z-index: 9999;
+  opacity: 0.4;
+  animation: scanDown 8s ease-in-out infinite;
+}
+
+@keyframes scanDown {
+  0% { top: -2px; opacity: 0; }
+  5% { opacity: 0.4; }
+  95% { opacity: 0.4; }
+  100% { top: 100vh; opacity: 0; }
+}
+
+/* ===== NAV ===== */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  background: rgba(10, 14, 23, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  transition: all 0.3s;
+}
+
+nav.scrolled { background: rgba(10, 14, 23, 0.95); }
+
+.nav-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-logo .dot {
+  width: 8px; height: 8px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 10px var(--accent-cyan);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: color 0.3s, text-shadow 0.3s;
+  position: relative;
+}
+
+.nav-links a:hover {
+  color: var(--accent-cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 0;
+  width: 0; height: 1px;
+  background: var(--accent-cyan);
+  transition: width 0.3s;
+}
+
+.nav-links a:hover::after { width: 100%; }
+
+/* ===== HERO ===== */
+.hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6rem 2rem 4rem;
+  overflow: hidden;
+}
+
+.hero-content {
+  text-align: center;
+  max-width: 900px;
+  position: relative;
+}
+
+.hero-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--accent-teal);
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.3s forwards;
+}
+
+.hero-tag::before, .hero-tag::after {
+  content: '//';
+  margin: 0 0.5rem;
+  color: var(--text-muted);
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 2px;
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.5s forwards;
+}
+
+.hero-title .highlight {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-subtitle {
+  font-size: 1.05rem;
+  font-weight: 300;
+  color: var(--text-secondary);
+  max-width: 640px;
+  margin: 0 auto 2.5rem;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.7s forwards;
+}
+
+.hero-stats {
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.9s forwards;
+}
+
+.hero-stat {
+  text-align: center;
+}
+
+.hero-stat .num {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  display: block;
+}
+
+.hero-stat .label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-top: 0.25rem;
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.15;
+}
+
+.hero-orb-1 {
+  width: 500px; height: 500px;
+  background: var(--accent-cyan);
+  top: -100px; left: -150px;
+  animation: orbFloat 12s ease-in-out infinite;
+}
+
+.hero-orb-2 {
+  width: 400px; height: 400px;
+  background: var(--accent-indigo);
+  bottom: -100px; right: -100px;
+  animation: orbFloat 10s ease-in-out infinite reverse;
+}
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(30px, -20px); }
+  66% { transform: translate(-20px, 30px); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== SECTION ===== */
+section {
+  position: relative;
+  z-index: 1;
+  padding: 5rem 2rem;
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.section-header {
+  margin-bottom: 3.5rem;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+
+.section-header.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.section-index {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 4px;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 0.75rem;
+}
+
+.section-desc {
+  color: var(--text-secondary);
+  font-weight: 300;
+  max-width: 700px;
+  font-size: 0.95rem;
+}
+
+/* ===== CARDS ===== */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1.5rem;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+.card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-active);
+  box-shadow: var(--glow-cyan);
+  transform: translateY(-4px);
+}
+
+.card:hover::before { opacity: 1; }
+
+.card-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  margin-bottom: 1.25rem;
+  position: relative;
+}
+
+.card-icon.cyan { background: rgba(0, 229, 255, 0.1); color: var(--accent-cyan); }
+.card-icon.blue { background: rgba(41, 121, 255, 0.1); color: var(--accent-blue); }
+.card-icon.indigo { background: rgba(101, 31, 255, 0.1); color: var(--accent-indigo); }
+.card-icon.teal { background: rgba(0, 191, 165, 0.1); color: var(--accent-teal); }
+.card-icon.orange { background: rgba(255, 109, 0, 0.1); color: var(--accent-orange); }
+
+.card-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.75rem;
+}
+
+.card-text {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  font-weight: 300;
+  line-height: 1.75;
+}
+
+.card-text strong {
+  color: var(--accent-cyan);
+  font-weight: 500;
+}
+
+.card-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  letter-spacing: 1px;
+  margin-right: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.card-tag.cyan { background: rgba(0, 229, 255, 0.1); color: var(--accent-cyan); border: 1px solid rgba(0, 229, 255, 0.2); }
+.card-tag.blue { background: rgba(41, 121, 255, 0.1); color: var(--accent-blue); border: 1px solid rgba(41, 121, 255, 0.2); }
+.card-tag.teal { background: rgba(0, 191, 165, 0.1); color: var(--accent-teal); border: 1px solid rgba(0, 191, 165, 0.2); }
+.card-tag.orange { background: rgba(255, 109, 0, 0.1); color: var(--accent-orange); border: 1px solid rgba(255, 109, 0, 0.2); }
+.card-tag.indigo { background: rgba(101, 31, 255, 0.1); color: var(--accent-indigo); border: 1px solid rgba(101, 31, 255, 0.2); }
+
+/* ===== COMPARISON TABLE ===== */
+.comparison-table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+
+.comparison-table-wrap.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+thead th {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+  background: rgba(0, 229, 255, 0.04);
+  border-bottom: 1px solid var(--border);
+  color: var(--accent-cyan);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid rgba(0, 229, 255, 0.06);
+  color: var(--text-secondary);
+  font-weight: 300;
+  vertical-align: top;
+}
+
+tbody td:first-child {
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+tbody tr:hover td {
+  background: rgba(0, 229, 255, 0.02);
+}
+
+tbody tr:last-child td { border-bottom: none; }
+
+.conclusion {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent-teal) !important;
+  padding-top: 0.3rem;
+}
+
+/* ===== TOOLS SECTION ===== */
+.tool-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+
+.tool-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tool-card:hover {
+  border-color: var(--border-active);
+  box-shadow: var(--glow-cyan);
+}
+
+.tool-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.tool-badge {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: rgba(0, 229, 255, 0.1);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+}
+
+.tool-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.tool-desc {
+  color: var(--text-secondary);
+  font-weight: 300;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  margin-bottom: 1.25rem;
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+  padding: 0.75rem 0 0.75rem 3rem;
+  position: relative;
+  border-left: 1px solid rgba(0, 229, 255, 0.15);
+  margin-left: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: -13px; top: 0.75rem;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan);
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.steps li:last-child { border-left-color: transparent; }
+
+.steps code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: rgba(0, 229, 255, 0.06);
+  padding: 0.15rem 0.45rem;
+  border-radius: 3px;
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 229, 255, 0.1);
+}
+
+/* ===== INTERNAL TOOLS ===== */
+.internal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.internal-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.internal-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.internal-card:hover {
+  border-color: var(--border-active);
+  transform: translateY(-2px);
+}
+
+.internal-card .ic-num {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: rgba(0, 229, 255, 0.08);
+  position: absolute;
+  top: 0.5rem; right: 1rem;
+}
+
+.internal-card .ic-title {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.5rem;
+}
+
+.internal-card .ic-desc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* ===== LINKS ===== */
+.links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.link-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  text-decoration: none;
+  transition: all 0.3s;
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.link-item.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.link-item:hover {
+  border-color: var(--border-active);
+  background: var(--bg-card-hover);
+}
+
+.link-item .link-icon {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  background: rgba(0, 229, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.link-item .link-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.link-item .link-name {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.link-item .link-url {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-arrow {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  transition: transform 0.3s, color 0.3s;
+}
+
+.link-item:hover .link-arrow {
+  transform: translateX(4px);
+  color: var(--accent-cyan);
+}
+
+/* ===== SUMMARY ===== */
+.summary-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2.5rem;
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+
+.summary-block.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.summary-block::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: linear-gradient(to bottom, var(--accent-cyan), var(--accent-indigo));
+}
+
+.summary-text {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  font-weight: 300;
+  line-height: 1.85;
+}
+
+.summary-text strong {
+  color: var(--accent-cyan);
+  font-weight: 500;
+}
+
+.trend-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+.trend-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  border: 1px solid;
+  animation: tagPulse 3s ease-in-out infinite;
+}
+
+.trend-tag:nth-child(1) { border-color: rgba(0, 229, 255, 0.3); color: var(--accent-cyan); animation-delay: 0s; }
+.trend-tag:nth-child(2) { border-color: rgba(41, 121, 255, 0.3); color: var(--accent-blue); animation-delay: 0.5s; }
+.trend-tag:nth-child(3) { border-color: rgba(0, 191, 165, 0.3); color: var(--accent-teal); animation-delay: 1s; }
+.trend-tag:nth-child(4) { border-color: rgba(101, 31, 255, 0.3); color: var(--accent-indigo); animation-delay: 1.5s; }
+
+@keyframes tagPulse {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: 0 0 12px rgba(0, 229, 255, 0.1); }
+}
+
+/* ===== FOOTER ===== */
+footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+  padding: 2rem;
+  text-align: center;
+}
+
+.footer-text {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ===== TIMELINE DIVIDER ===== */
+.divider {
+  position: relative;
+  z-index: 1;
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+.divider-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), var(--accent-cyan), var(--border), transparent);
+}
+
+/* ===== SCROLL REVEAL STAGGER ===== */
+.card:nth-child(1), .tool-card:nth-child(1) { transition-delay: 0s; }
+.card:nth-child(2), .tool-card:nth-child(2) { transition-delay: 0.1s; }
+.card:nth-child(3), .tool-card:nth-child(3) { transition-delay: 0.2s; }
+.card:nth-child(4), .tool-card:nth-child(4) { transition-delay: 0.3s; }
+.internal-card:nth-child(1) { transition-delay: 0s; }
+.internal-card:nth-child(2) { transition-delay: 0.08s; }
+.internal-card:nth-child(3) { transition-delay: 0.16s; }
+.internal-card:nth-child(4) { transition-delay: 0.24s; }
+.internal-card:nth-child(5) { transition-delay: 0.32s; }
+.link-item:nth-child(1) { transition-delay: 0s; }
+.link-item:nth-child(2) { transition-delay: 0.08s; }
+.link-item:nth-child(3) { transition-delay: 0.16s; }
+.link-item:nth-child(4) { transition-delay: 0.24s; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .hero-stats { flex-direction: column; gap: 1.5rem; }
+  .card-grid { grid-template-columns: 1fr; }
+  section { padding: 3rem 1.25rem; }
+  .summary-block { padding: 1.5rem; }
+  table { font-size: 0.78rem; }
+  thead th, tbody td { padding: 0.75rem 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- Grid Background -->
+<div class="grid-bg"></div>
+<div class="scan-line"></div>
+
+<!-- Navigation -->
+<nav id="nav">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <span class="dot"></span>
+      AI Research 2026
+    </div>
+    <ul class="nav-links">
+      <li><a href="#models">Models</a></li>
+      <li><a href="#internal">Internal</a></li>
+      <li><a href="#comparison">Compare</a></li>
+      <li><a href="#tools">Tools</a></li>
+      <li><a href="#summary">Summary</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-orb hero-orb-1"></div>
+  <div class="hero-orb hero-orb-2"></div>
+  <div class="hero-content">
+    <div class="hero-tag">Research Document · 2026 Q1</div>
+    <h1 class="hero-title">AI模型及<br><span class="highlight">辅助开发工具</span>调研</h1>
+    <p class="hero-subtitle">梳理2026年国内外主流AI模型核心特性、技术进展及应用场景，汇总AI辅助开发工具的基本信息与使用方法，助力研发效能提升。</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="num" data-target="8">0</span>
+        <span class="label">AI Models</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num" data-target="3">0</span>
+        <span class="label">Dev Tools</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num" data-target="5">0</span>
+        <span class="label">Internal Apps</span>
+      </div>
+      <div class="hero-stat">
+        <span class="num" data-target="4">0</span>
+        <span class="label">Platforms</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- International Models -->
+<section id="models">
+  <div class="section-header" data-reveal>
+    <span class="section-index">02 — International</span>
+    <h2 class="section-title">国外主流AI模型</h2>
+    <p class="section-desc">多模态原生融合、自适应计算与量子AI突破，国外巨头持续推动底层架构创新。</p>
+  </div>
+
+  <div class="card-grid">
+    <div class="card" data-reveal>
+      <div class="card-icon cyan">&#9889;</div>
+      <div class="card-label">OpenAI</div>
+      <h3 class="card-title">GPT-5 Ultra / o3-pro</h3>
+      <p class="card-text">彻底统一文本、视觉、音频底层架构，原生多模态无需拼接。引入<strong>自适应计算</strong>技术，自动判断任务复杂度灵活分配算力。MMLU与GPQA得分首次超越人类专家平均线。开放 Operator 2.0 API，推动AI向"数字员工"转型。</p>
+      <span class="card-tag cyan">多模态原生</span>
+      <span class="card-tag blue">自适应计算</span>
+      <span class="card-tag orange">Operator 2.0</span>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-icon blue">&#9672;</div>
+      <div class="card-label">Google DeepMind</div>
+      <h3 class="card-title">Gemini 2.0 Ultra</h3>
+      <p class="card-text"><strong>10M上下文</strong>真正商业化，金融分析和长视频评测中保持接近100%召回率。结合Project Astra实现"视觉记忆"，可通过摄像头识别零件提供维修指导。深度集成Android 16和ChromeOS，端侧百亿参数模型全离线运行。</p>
+      <span class="card-tag blue">10M上下文</span>
+      <span class="card-tag cyan">视觉记忆</span>
+      <span class="card-tag teal">端侧AI</span>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-icon indigo">&#9998;</div>
+      <div class="card-label">Anthropic</div>
+      <h3 class="card-title">Claude 4 Opus</h3>
+      <p class="card-text">核心优势在于<strong>可解释性</strong>与风格一致性，思维链可被人类审计。长篇小说创作、法律文书撰写等高端领域表现突出，成为专业文本创作首选。推出 <strong>Claude Code</strong> 命令行模式，可直接搭建完整代码项目。</p>
+      <span class="card-tag indigo">可解释性</span>
+      <span class="card-tag cyan">Claude Code</span>
+      <span class="card-tag blue">专业创作</span>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-icon teal">&#10023;</div>
+      <div class="card-label">NVIDIA</div>
+      <h3 class="card-title">Ising 量子AI模型</h3>
+      <p class="card-text">GTC 2026发布全球首个开源量子AI模型家族，<strong>Apache-2.0</strong>协议全面开源。Ising Calibration（350亿参数）将量子处理器校准从数天压缩至数小时；3D卷积解码模型比pyMatching<strong>快2.5倍</strong>，准确率提升3倍。</p>
+      <span class="card-tag teal">量子AI</span>
+      <span class="card-tag cyan">开源</span>
+      <span class="card-tag orange">35B参数</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- Domestic Models -->
+<section>
+  <div class="section-header" data-reveal>
+    <span class="section-index">03 — Domestic</span>
+    <h2 class="section-title">国内主流AI模型</h2>
+    <p class="section-desc">垂直场景深耕、产业级应用落地，国内模型在细分领域快速追赶并形成差异化优势。</p>
+  </div>
+
+  <div class="card-grid">
+    <div class="card" data-reveal>
+      <div class="card-icon orange">&#9881;</div>
+      <div class="card-label">百度智能云</div>
+      <h3 class="card-title">文心一言 5.0</h3>
+      <p class="card-text">主打产业级应用与工具调用，金融、能源、制造业私有化部署占有率第一。代码解释器可直接调用<strong>工业仿真软件</strong>；"文心大模型上车2.0"实现语音调整车辆悬挂参数和自动驾驶策略。</p>
+      <span class="card-tag orange">产业级</span>
+      <span class="card-tag cyan">工业仿真</span>
+      <span class="card-tag teal">智能车载</span>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-icon blue">&#127759;</div>
+      <div class="card-label">阿里巴巴</div>
+      <h3 class="card-title">通义千问 Max / Qwen3.5</h3>
+      <p class="card-text">核心开源模型 <strong>Qwen3.5-72B</strong>，阿拉伯语、西班牙语等小语种超越GPT-4.5。AI生意助手自动生成符合当地文化的营销视频。开源 Qwen-Agent 2.0 框架，支持几百行代码构建多智能体协作系统。百炼平台提供免费API与tokens。</p>
+      <span class="card-tag blue">国际化</span>
+      <span class="card-tag indigo">Qwen-Agent</span>
+      <span class="card-tag teal">开源</span>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-icon orange">&#127916;</div>
+      <div class="card-label">字节跳动</div>
+      <h3 class="card-title">豆包大模型家族</h3>
+      <p class="card-text">核心优势在C端体验与多模态创作。依托抖音/TikTok数据，短视频脚本生成、AI特效、AI音乐克隆体验极佳。"即创"App支持<strong>一句话生成30秒营销短视频</strong>，颠覆传统MCN内容生产。</p>
+      <span class="card-tag orange">C端体验</span>
+      <span class="card-tag cyan">多模态创作</span>
+      <span class="card-tag blue">短视频</span>
+    </div>
+
+    <div class="card" data-reveal>
+      <div class="card-icon teal">&#129302;</div>
+      <div class="card-label">智谱AI</div>
+      <h3 class="card-title">GLM-5 / GLM-5.1</h3>
+      <p class="card-text">主打<strong>自主智能体</strong>能力，AutoGLM实现手机端全自动操作——口述指令即可完成从解锁到支付的全过程。GLM-5.1已实现公司内部部署，用于生产环境，推动Agent技术真正落地。</p>
+      <span class="card-tag teal">AutoGLM</span>
+      <span class="card-tag indigo">自主Agent</span>
+      <span class="card-tag orange">内部部署</span>
+    </div>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- Internal AI Tools -->
+<section id="internal">
+  <div class="section-header" data-reveal>
+    <span class="section-index">04 — Internal</span>
+    <h2 class="section-title">OA内部AI应用工具</h2>
+    <p class="section-desc">通过OA系统办公门户接入，覆盖写作、会议、算力与研发效能等核心办公场景。</p>
+  </div>
+
+  <div class="internal-grid">
+    <div class="internal-card" data-reveal>
+      <span class="ic-num">01</span>
+      <h3 class="ic-title">物联妙笔</h3>
+      <p class="ic-desc">接入Deepseek v3.1，支持AI对话、快速写作与场景写作。可上传文档和调用知识库辅助工作，生成内容可回传知识库丰富语料。</p>
+    </div>
+    <div class="internal-card" data-reveal>
+      <span class="ic-num">02</span>
+      <h3 class="ic-title">AI会议纪要</h3>
+      <p class="ic-desc">通过实时录音和上传录音自动记录与生成会议记录，属于语音模态AI工具。</p>
+    </div>
+    <div class="internal-card" data-reveal>
+      <span class="ic-num">03</span>
+      <h3 class="ic-title">AI能力底座</h3>
+      <p class="ic-desc">AI计算平台，Docker容器部署实例，云资源GPU算力支持数据集上传、模型训练、微调与部署。</p>
+    </div>
+    <div class="internal-card" data-reveal>
+      <span class="ic-num">04</span>
+      <h3 class="ic-title">AI应用广场</h3>
+      <p class="ic-desc">汇集各部门AI应用与平台，重点关注数智部AI运维与AI研发（集成效能平台智能助手）。</p>
+    </div>
+    <div class="internal-card" data-reveal>
+      <span class="ic-num">05</span>
+      <h3 class="ic-title">AI PPT</h3>
+      <p class="ic-desc">AI驱动的演示文稿生成工具，快速创建专业级PPT。</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- Comparison Table -->
+<section id="comparison">
+  <div class="section-header" data-reveal>
+    <span class="section-index">05 — Compare</span>
+    <h2 class="section-title">国内外模型核心对比</h2>
+    <p class="section-desc">技术路线分化，国外拼底层创新，国内拼场景落地。</p>
+  </div>
+
+  <div class="comparison-table-wrap" data-reveal>
+    <table>
+      <thead>
+        <tr>
+          <th>对比维度</th>
+          <th>国外代表（OpenAI/Google）</th>
+          <th>国内代表（百度/阿里/字节）</th>
+          <th>核心结论</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>基础能力</td>
+          <td>复杂推理、物理世界模拟、数学逻辑仍有微弱优势</td>
+          <td>中文理解、古诗词等语言场景突出，快速追赶</td>
+          <td class="conclusion">差距缩小至3-6个月，底层原创架构仍由国外主导</td>
+        </tr>
+        <tr>
+          <td>多模态</td>
+          <td>原生统一架构，一个模型搞定多模态</td>
+          <td>以独立视觉+语言模型缝合为主，更懂中国特色输入</td>
+          <td class="conclusion">技术路线分化，国外拼底层，国内拼场景</td>
+        </tr>
+        <tr>
+          <td>应用落地</td>
+          <td>侧重通用助手，集成Office、浏览器、搜索</td>
+          <td>深耕垂直行业，渗透政务、银行、工厂</td>
+          <td class="conclusion">国内B端渗透率远超国外</td>
+        </tr>
+        <tr>
+          <td>成本与效率</td>
+          <td>推理成本持续下降，GPT-5 mini接近免费</td>
+          <td>2025价格战后趋于稳定，转向按效果付费</td>
+          <td class="conclusion">长文本和视频生成仍是成本瓶颈</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- Dev Tools -->
+<section id="tools">
+  <div class="section-header" data-reveal>
+    <span class="section-index">06 — Tools</span>
+    <h2 class="section-title">主流AI辅助开发工具</h2>
+    <p class="section-desc">覆盖编程辅助、模型部署全流程，降低开发门槛、提升开发效率。</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 1.5rem;">
+    <div class="tool-card" data-reveal>
+      <div class="tool-header">
+        <span class="tool-badge">Programming</span>
+        <span class="tool-name">GitHub Copilot / Codex</span>
+      </div>
+      <p class="tool-desc">GitHub推出的AI编程助手，支持主流IDE与终端，实现智能代码补全、自然语言交互、自动化开发。Codex是OpenAI推出的新一代AI软件工程智能体，可独立完成复杂开发任务。</p>
+      <ol class="steps">
+        <li>安装配置：VS Code扩展市场搜索"GitHub Copilot"安装，完成GitHub账号授权</li>
+        <li>智能补全：输入代码或注释自动触发"幽灵文本"建议，<code>Tab</code> 接受，<code>Alt+)</code> 切换建议</li>
+        <li>Copilot Chat：<code>Ctrl+Shift+I</code> 打开聊天窗口，支持问答、编辑、代理三种模式</li>
+      </ol>
+    </div>
+
+    <div class="tool-card" data-reveal>
+      <div class="tool-header">
+        <span class="tool-badge">Deployment</span>
+        <span class="tool-name">ModelScope 魔搭</span>
+      </div>
+      <p class="tool-desc">阿里达摩院开源模型社区，"模型即服务（MaaS）"定位，支持模型加载、推理、微调、部署全流程。中文场景优化，低代码/零代码使用，与阿里云深度集成。</p>
+      <ol class="steps">
+        <li>安装SDK：<code>pip install modelscope</code></li>
+        <li>快速调用：通过Pipeline几行代码即可调用预训练模型</li>
+        <li>微调部署：LoRA/SWIFT框架一键微调，支持本地、云端部署及INT8/FP16量化</li>
+        <li>零代码开发：创空间Studio可视化界面配置，无需编码构建AI应用</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- Platform Links -->
+<section>
+  <div class="section-header" data-reveal>
+    <span class="section-index">07 — Platforms</span>
+    <h2 class="section-title">模型管理平台及API社区</h2>
+    <p class="section-desc">获取模型API、免费tokens与部署资源的快速入口。</p>
+  </div>
+
+  <div class="links-grid">
+    <a class="link-item" href="https://huggingface.co/" target="_blank" rel="noopener" data-reveal>
+      <div class="link-icon">&#127879;</div>
+      <div class="link-info">
+        <div class="link-name">Hugging Face</div>
+        <div class="link-url">huggingface.co</div>
+      </div>
+      <span class="link-arrow">&#8594;</span>
+    </a>
+    <a class="link-item" href="https://siliconflow.cn/" target="_blank" rel="noopener" data-reveal>
+      <div class="link-icon">&#9670;</div>
+      <div class="link-info">
+        <div class="link-name">硅基流动</div>
+        <div class="link-url">siliconflow.cn</div>
+      </div>
+      <span class="link-arrow">&#8594;</span>
+    </a>
+    <a class="link-item" href="https://bailian.console.aliyun.com/cn-beijing?tab=model#/model-market" target="_blank" rel="noopener" data-reveal>
+      <div class="link-icon">&#9733;</div>
+      <div class="link-info">
+        <div class="link-name">阿里百炼平台（免费tokens）</div>
+        <div class="link-url">bailian.console.aliyun.com</div>
+      </div>
+      <span class="link-arrow">&#8594;</span>
+    </a>
+    <a class="link-item" href="https://openrouter.ai/" target="_blank" rel="noopener" data-reveal>
+      <div class="link-icon">&#10227;</div>
+      <div class="link-info">
+        <div class="link-name">OpenRouter</div>
+        <div class="link-url">openrouter.ai</div>
+      </div>
+      <span class="link-arrow">&#8594;</span>
+    </a>
+  </div>
+</section>
+
+<div class="divider"><div class="divider-line"></div></div>
+
+<!-- Summary -->
+<section id="summary">
+  <div class="section-header" data-reveal>
+    <span class="section-index">08 — Summary</span>
+    <h2 class="section-title">调研总结</h2>
+  </div>
+
+  <div class="summary-block" data-reveal>
+    <p class="summary-text">
+      2026年，AI模型呈现<strong>"多模态原生、Agent化落地、端侧普及、量子AI突破"</strong>的发展趋势。国外模型侧重底层架构创新，国内模型聚焦垂直场景深耕，两者差距持续缩小，<strong>场景落地能力成为核心竞争力</strong>。AI辅助开发工具围绕"简化流程、提升效率、降低门槛"展开，覆盖编程辅助、模型训练、框架支撑、部署全流程。
+    </p>
+    <p class="summary-text" style="margin-top: 1rem;">
+      未来，AI模型将进一步向<strong>"高效、低成本、可解释"</strong>发展，Agent技术将实现更广泛落地；AI辅助开发工具将持续优化，实现与模型深度融合，降低AI开发技术门槛，推动AI技术在各行业的规模化应用。
+    </p>
+    <div class="trend-tags">
+      <span class="trend-tag">多模态原生</span>
+      <span class="trend-tag">Agent化落地</span>
+      <span class="trend-tag">端侧普及</span>
+      <span class="trend-tag">量子AI突破</span>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p class="footer-text">AI Research 2026 · Powered by Data</p>
+</footer>
+
+<script>
+// Scroll reveal
+const revealEls = document.querySelectorAll('[data-reveal]');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+revealEls.forEach(el => observer.observe(el));
+
+// Nav scroll effect
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 50);
+}, { passive: true });
+
+// Counter animation
+function animateCounters() {
+  document.querySelectorAll('.hero-stat .num').forEach(el => {
+    const target = +el.dataset.target;
+    const duration = 1500;
+    const start = performance.now();
+
+    function update(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(target * ease);
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  });
+}
+
+// Trigger counters when hero is visible
+const heroObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      setTimeout(animateCounters, 1000);
+      heroObserver.disconnect();
+    }
+  });
+}, { threshold: 0.3 });
+
+heroObserver.observe(document.querySelector('.hero'));
+
+// Smooth scroll for nav links
+document.querySelectorAll('.nav-links a').forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    const id = link.getAttribute('href');
+    const target = document.querySelector(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+</body>
+</html>
